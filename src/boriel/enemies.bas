@@ -4,6 +4,7 @@ Sub moveEnemies()
     If gUB(enemiesPerScreen, currentScreen) = 0 Then Return
     
     Dim enemyPtr As Uinteger = @decompressedEnemiesScreen(0, 0)
+    Dim enemyId As Ubyte
     For enemyId=0 To gUB(enemiesPerScreen, currentScreen) - 1
         Dim enemyLife As Ubyte = Peek(enemyPtr + ENEMY_LIFE)
         
@@ -116,8 +117,12 @@ Sub moveEnemies()
             moveEnemyPosition(enemyCol, enemyLin, enemyHorizontalDirection, enemyVerticalDirection)
             
             Dim objectiveAxisY As Ubyte = 1
+            Dim dCol As Byte = enemyColEnd - enemyColIni
+            If dCol < 0 Then dCol = -dCol
+            Dim dLin As Byte = enemyLinEnd - enemyLinIni
+            If dLin < 0 Then dLin = -dLin
             
-            If Abs(enemyColEnd - enemyColIni) > Abs(enemyLinEnd - enemyLinIni) Then
+            If dCol > dLin Then
                 objectiveAxisY = 0
             End If
             

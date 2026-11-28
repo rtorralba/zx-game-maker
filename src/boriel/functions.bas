@@ -1,4 +1,4 @@
-#define pauseUntilPressKey() while INKEY$<>"":wend : while INKEY$="":wend
+#define pauseUntilPressKey() while GetKeyScanCode() <> 0 : wend : while GetKeyScanCode() = 0 : wend
 
 #define stopJump() jumpCurrentKey = jumpStopValue
 #define isJumpStopped() (jumpCurrentKey >= jumpStopValue)
@@ -91,12 +91,16 @@ sub decrementLife()
             
             #ifdef LIVES_MODE_GRAVEYARD
                 saveProta(protaY, protaX, 15, 0)
-                lastFrameOnBreakableTiles = 0
+                #ifdef USE_BREAKABLE_TILE_BY_TOUCH
+                    lastFrameOnBreakableTiles = 0
+                #endif
             #endif
             
             #ifdef LIVES_MODE_RESPAWN
                 saveProta(protaYRespawn, protaXRespawn, 1, protaDirection)
-                lastFrameOnBreakableTiles = 0
+                #ifdef USE_BREAKABLE_TILE_BY_TOUCH
+                    lastFrameOnBreakableTiles = 0
+                #endif
             #endif
             
             #ifdef TIMER_ENABLED

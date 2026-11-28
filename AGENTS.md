@@ -73,6 +73,8 @@
    - El estado de `git status` debe quedar limpio tras cada intervención, salvo los cambios solicitados por el usuario.
 4. **Validación del Entorno**:
    - Usar siempre el compilador y python del entorno virtual (`venv/Scripts/python.exe`, `venv/Scripts/zxbc.exe`).
+5. **Terminal del Usuario: PowerShell (Windows)**:
+   - El usuario trabaja en **Windows PowerShell**. Todos los comandos que se le proporcionen (commits, scripts, utilidades, etc.) deben usar sintaxis válida de PowerShell: usar `;` o líneas separadas en lugar de `&&`, evitar sintaxis exclusiva de Bash/POSIX y usar bloques `powershell`.
 
 ---
 
@@ -624,3 +626,32 @@ Permitir al diseñador de niveles bloquear el disparo del protagonista en pantal
      - `assets/texts/es/messages.toml`: `"ARMA"` / `"DESHAB."` (rojo sobre negro).
      - `assets/texts/messages.toml` (inglés): `"WEAPON"` / `"DISABLED"` (rojo sobre negro).
      - `assets/texts/pt/messages.toml` (portugués): `"ARMA"` / `"INATIVA!"` (rojo sobre negro).
+
+---
+
+## 23. Optimizaciones del Motor (Bloques `#ifdef`, Eliminación de Coma Flotante, Heap `INKEY$` y Unificación de `keyboardListen`)
+
+### Motivación
+Al analizar `src/output/map.txt` y los módulos Boriel ZX Basic (`src/boriel/*.bas`), se detectaron varias fuentes evitables de consumo de memoria en el Banco 0 (`main.bin`, límite `$C000`) y penalizaciones de CPU:
+1. Símbolos de `USE_BREAKABLE_TILE_BY_TOUCH` usados fuera de `#ifdef`, haciendo que Boriel los creara implícitamente como variables `Float` de 5 bytes cuando la función estaba desactivada.
+2. Variables de bucle sin declarar (`i`, `enemyId`) tipadas automáticamente como `Float` de 5 bytes, enlazando la librería de coma flotante y ralentizando bucles críticos por frame.
+3. Uso de `Abs()` en `enemies.bas` (movimiento `noReturn`), que opera en coma flotante.
+4. Uso de `INKEY$` en `pauseUntilPressKey()`, que fuerza la inclusión de rutinas de strings y *heap* dinámico incluso cuando no se usan textos dinámicos.
+5. Duplicación completa de la lógica de despacho de controles, flags e *idle* en `keyboardListen()` entre las ramas de Kempston y teclado.
+
+### Cambios Realizados
+1. **Protección con `#ifdef USE_BREAKABLE_TILE_BY_TOUCH`**:
+   - `src/boriel/definitions.bas`: se movió `Dim lastFrameOnBreakableTiles As Ubyte = 0` dentro del bloque `#ifdef USE_BREAKABLE_TILE_BY_TOUCH`.
+   - `src/boriel/screensFlow.bas`: se envolvió la comprobación de temporizador de tiles rompibles por toque en `playGame()` con `#ifdef USE_BREAKABLE_TILE_BY_TOUCH`.
+   - `src/boriel/functions.bas`: se envolvieron los reseteos `lastFrameOnBreakableTiles = 0` en `decrementLife()` (`LIVES_MODE_GRAVEYARD` y `LIVES_MODE_RESPAWN`).
+   - `src/boriel/draw.bas`: se envolvió la comprobación `If tile = BREAKABLE_BY_TOUCH_TILE` en `mapDrawOnlyItems()`.
+2. **Declaración Explícita de Variables de Bucle (`Ubyte`)**:
+   - `src/boriel/draw.bas`: se declaró `Dim i As Ubyte` en `checkScreenObjectAlreadyTaken`, `resetAnimatedTilesInScreen`, `drawTile` y `animateAnimatedTiles`.
+   - `src/boriel/screensFlow.bas`: se declaró `Dim i As Ubyte` en `passwordScreen`, `playGame` (bloque `INIT_TEXTS`) y `resetValues`.
+   - `src/boriel/enemies.bas` y `src/boriel/enemies/enemiesShared.bas`: se declaró `Dim enemyId As Ubyte` en `moveEnemies()` y `checkPlatformByXY()`.
+3. **Eliminación de `Abs()` en `src/boriel/enemies.bas`**:
+   - En el comportamiento `noReturn`, se reemplazó `Abs(enemyColEnd - enemyColIni) > Abs(enemyLinEnd - enemyLinIni)` por restas enteras en `Byte` (`dCol` y `dLin`) con negación condicional (`If dCol < 0 Then dCol = -dCol`), eliminando el enlace de la librería de coma flotante.
+4. **Eliminación de `INKEY$` en `src/boriel/functions.bas`**:
+   - Se sustituyó `#define pauseUntilPressKey() while INKEY$<>"":wend : while INKEY$="":wend` por `#define pauseUntilPressKey() while GetKeyScanCode() <> 0 : wend : while GetKeyScanCode() = 0 : wend`, evitando asignaciones en el *heap* de strings.
+5. **Unificación de `keyboardListen()` en `src/boriel/protaMovement.bas`**:
+   - Se lee el estado de los 5 controles (`kLeft`, `kRight`, `kUp`, `kDown`, `kFire`) una sola vez según `kempston` (mediante máscaras de bits `n bAND ...` o `MultiKeys(...)`), ejecutando una única copia de las acciones, reseteo de flags (`noKeyPressedForSword`, `noKeyPressedForShoot`, `noKeyPressedForJump`), lógica `IDLE_ENABLED` y `resetToFirstFrameOnStop()`.

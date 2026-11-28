@@ -238,8 +238,8 @@ Const BREAKABLE_BY_BULLET_TILE As Ubyte = 60
     Const BREAKABLE_BY_TOUCH_TILE As Ubyte = 59
     Dim tileToBreakByTouchX As Ubyte = 0
     Dim tileToBreakByTouchY As Ubyte = 0
+    Dim lastFrameOnBreakableTiles As Ubyte = 0
 #endif
-Dim lastFrameOnBreakableTiles As Ubyte = 0
 
 #Define PROTA_IDLE_SPRITE_ID 13
 #define arrayBasePtr(x) (PEEK(Uinteger, @x + 2))

@@ -23,6 +23,7 @@ Sub mapDraw()
 End Sub
 
 Function checkScreenObjectAlreadyTaken(tile As Ubyte, x As Ubyte, y As Ubyte) As Ubyte
+    Dim i As Ubyte
     For i = 0 To SCREEN_OBJECTS_COUNT - 1
         If screenObjects(i, 0) <> currentScreen Then Continue For
         If screenObjects(i, 1) <> tile Then Continue For
@@ -36,6 +37,7 @@ Function checkScreenObjectAlreadyTaken(tile As Ubyte, x As Ubyte, y As Ubyte) As
 End Function
 
 Sub resetAnimatedTilesInScreen()
+    Dim i As Ubyte
     For i=0 To MAX_ANIMATED_TILES_PER_SCREEN:
         animatedTilesInScreen(i, 0) = 0
         animatedTilesInScreen(i, 1) = 0
@@ -47,6 +49,7 @@ Sub drawTile(tile As Ubyte, x As Ubyte, y As Ubyte)
     If tile < 1 Then Return
 
     Dim basePtr As Uinteger
+    Dim i As Ubyte
     
     #ifdef SHOULD_KILL_ENEMIES_ENABLED
         If tile = ENEMY_DOOR_TILE Then
@@ -202,9 +205,11 @@ End Sub
                     SetTileChecked(tile, attr, x, y)
                 End If
 
-                If tile = BREAKABLE_BY_TOUCH_TILE Then
-                    SetTileChecked(tile, gUB(attrSet, tile), x, y)
-                End If
+                #ifdef USE_BREAKABLE_TILE_BY_TOUCH
+                    If tile = BREAKABLE_BY_TOUCH_TILE Then
+                        SetTileChecked(tile, gUB(attrSet, tile), x, y)
+                    End If
+                #endif
                 
                 x = x + 1
                 If x = screenWidth Then
@@ -385,6 +390,7 @@ Sub drawSprites()
 End Sub
 
 Sub animateAnimatedTiles()
+    Dim i As Ubyte
     For i=0 To MAX_ANIMATED_TILES_PER_SCREEN:
         If animatedTilesInScreen(i, 0) <> 0 Then
             Dim tile As Ubyte = animatedTilesInScreen(i, 0) + animatedFrame

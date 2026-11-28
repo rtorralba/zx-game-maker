@@ -737,82 +737,61 @@ Sub resetToFirstFrameOnStop()
 End Sub
 
 Sub keyboardListen()
+    Dim kLeft As Ubyte
+    Dim kRight As Ubyte
+    Dim kUp As Ubyte
+    Dim kDown As Ubyte
+    Dim kFire As Ubyte
+    
     If kempston Then
         Dim n As Ubyte = In(31)
-        If n bAND %10 Then leftKey()
-        If n bAND %1 Then rightKey()
-        If n bAND %1000 Then upKey()
-        If n bAND %100 Then downKey()
-        If n bAND %10000 Then fireKey()
-        
-        #ifdef SWORD_ENABLED
-            If n bAND %100 = 0 Then noKeyPressedForSword = 1
-        #endif
-        #ifdef SHOOTING_ENABLED
-            If n bAND %10000 = 0 Then noKeyPressedForShoot = 1
-        #endif
-        #ifdef SIDE_VIEW
-            #ifdef DISABLE_CONTINUOUS_JUMP
-                If n bAND %1000 = 0 Then noKeyPressedForJump = 1
-            #endif
-        #endif
-        
-        #ifdef IDLE_ENABLED
-            If n = 0 Then
-                If protaLoopCounter < IDLE_TIME Then protaLoopCounter = protaLoopCounter + 1
-            Else
-                protaLoopCounter = 0
-            End If
-        #endif
-        If n bAND %1111 = 0 Then
-            #ifdef IDLE_ENABLED
-                If protaLoopCounter < IDLE_TIME Then resetToFirstFrameOnStop()
-            #Else
-                resetToFirstFrameOnStop()
-            #endif
-        End If
+        kLeft = n bAND %10
+        kRight = n bAND %1
+        kUp = n bAND %1000
+        kDown = n bAND %100
+        kFire = n bAND %10000
     Else
-        Dim kLeft As Ubyte = MultiKeys(gUI(keyArray, LEFT))
-        Dim kRight As Ubyte = MultiKeys(gUI(keyArray, RIGHT))
-        Dim kUp As Ubyte = MultiKeys(gUI(keyArray, UP))
-        Dim kDown As Ubyte = MultiKeys(gUI(keyArray, DOWN))
-        Dim kFire As Ubyte = MultiKeys(gUI(keyArray, FIRE))
-        
-        If kLeft <> 0 Then leftKey()
-        If kRight <> 0 Then rightKey()
-        If kUp <> 0 Then upKey()
-        If kDown <> 0 Then downKey()
-        If kFire <> 0 Then fireKey()
-        
-        #ifdef SWORD_ENABLED
-            If kDown = 0 Then noKeyPressedForSword = 1
+        kLeft = MultiKeys(gUI(keyArray, LEFT))
+        kRight = MultiKeys(gUI(keyArray, RIGHT))
+        kUp = MultiKeys(gUI(keyArray, UP))
+        kDown = MultiKeys(gUI(keyArray, DOWN))
+        kFire = MultiKeys(gUI(keyArray, FIRE))
+    End If
+    
+    If kLeft <> 0 Then leftKey()
+    If kRight <> 0 Then rightKey()
+    If kUp <> 0 Then upKey()
+    If kDown <> 0 Then downKey()
+    If kFire <> 0 Then fireKey()
+    
+    #ifdef SWORD_ENABLED
+        If kDown = 0 Then noKeyPressedForSword = 1
+    #endif
+    #ifdef SHOOTING_ENABLED
+        If kFire = 0 Then noKeyPressedForShoot = 1
+    #endif
+    #ifdef SIDE_VIEW
+        #ifdef DISABLE_CONTINUOUS_JUMP
+            If kUp = 0 Then noKeyPressedForJump = 1
         #endif
-        #ifdef SHOOTING_ENABLED
-            If kFire = 0 Then noKeyPressedForShoot = 1
-        #endif
-        #ifdef SIDE_VIEW
-            #ifdef DISABLE_CONTINUOUS_JUMP
-                If kUp = 0 Then noKeyPressedForJump = 1
-            #endif
-        #endif
-        
-        Dim anyDir As Ubyte = kLeft Or kRight Or kUp Or kDown
-        
-        #ifdef IDLE_ENABLED
-            If anyDir = 0 And kFire = 0 Then
-                If protaLoopCounter < IDLE_TIME Then protaLoopCounter = protaLoopCounter + 1
-            Else
-                protaLoopCounter = 0
-            End If
-        #endif
-        
-        If anyDir = 0 Then
-            #ifdef IDLE_ENABLED
-                If protaLoopCounter < IDLE_TIME Then resetToFirstFrameOnStop()
-            #Else
-                resetToFirstFrameOnStop()
-            #endif
+    #endif
+    
+    Dim anyDir As Ubyte = kLeft Or kRight Or kUp Or kDown
+    
+    #ifdef IDLE_ENABLED
+        If anyDir = 0 And kFire = 0 Then
+            If protaLoopCounter < IDLE_TIME Then protaLoopCounter = protaLoopCounter + 1
+        Else
+            protaLoopCounter = 0
         End If
+    #endif
+    
+    If anyDir = 0 Then
+        #ifdef IDLE_ENABLED
+            If protaLoopCounter < IDLE_TIME Then resetToFirstFrameOnStop()
+        #Else
+            resetToFirstFrameOnStop()
+        #endif
     End If
 End Sub
 

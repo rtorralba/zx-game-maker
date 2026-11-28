@@ -104,6 +104,7 @@ End Sub
         
         PrintString("PASS", 7, 12, 9)
         
+        Dim i As Ubyte
         For i=0 To 4
             LeerTecla()
             PrintChar(42, 7, 12 + i, 10)
@@ -190,6 +191,7 @@ Sub playGame()
     currentScreen = INITIAL_SCREEN
     
     #ifdef INIT_TEXTS
+        Dim i As Ubyte
         For i=0 To 2
             showInitTexts(initTexts(i))
         Next i
@@ -272,13 +274,15 @@ Sub playGame()
             updateTimer()
         #endif
         
-        If lastFrameOnBreakableTiles <> 0 Then
-            If framec - lastFrameOnBreakableTiles >= BREAKABLE_BY_TOUCH_TILE_FRAMES Then
-                lastFrameOnBreakableTiles = 0
-                replaceTileWithBackground(tileToBreakByTouchX, tileToBreakByTouchY)
-                BeepFX_Play(0)
+        #ifdef USE_BREAKABLE_TILE_BY_TOUCH
+            If lastFrameOnBreakableTiles <> 0 Then
+                If framec - lastFrameOnBreakableTiles >= BREAKABLE_BY_TOUCH_TILE_FRAMES Then
+                    lastFrameOnBreakableTiles = 0
+                    replaceTileWithBackground(tileToBreakByTouchX, tileToBreakByTouchY)
+                    BeepFX_Play(0)
+                End If
             End If
-        End If
+        #endif
         
         If resetBorder Then
             Border BORDER_VALUE
@@ -535,6 +539,7 @@ Sub gameOver()
 End Sub
 
 Sub resetValues()
+    Dim i As Ubyte
     #ifdef SHOOTING_ENABLED
         bulletPositionX = 0
     #endif

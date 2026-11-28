@@ -26,6 +26,7 @@
         If gUB(enemiesPerScreen, currentScreen) = 0 Then Return 0
         
         Dim enemyPtr As Uinteger = @decompressedEnemiesScreen(0, 0)
+        Dim enemyId As Ubyte
         For enemyId=0 To gUB(enemiesPerScreen, currentScreen) - 1
             If Peek(enemyPtr + ENEMY_TILE) < 16 Then
                 Dim enemyCol As Ubyte = Peek(enemyPtr + ENEMY_CURRENT_COL)
