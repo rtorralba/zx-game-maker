@@ -128,6 +128,9 @@ Dim inMenu As Ubyte = 1
 
 #ifdef SHOOTING_ENABLED
     Dim noKeyPressedForShoot As Ubyte = 1
+    #ifdef DISABLE_SHOOTING_SCREENS_ENABLED
+        Dim currentScreenDisableShooting As Ubyte = 0
+    #endif
 #endif
 
 #ifdef SIDE_VIEW

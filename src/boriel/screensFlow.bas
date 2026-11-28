@@ -686,6 +686,24 @@ Sub swapScreen()
     #endif
     redrawScreen()
     
+    #ifdef DISABLE_SHOOTING_SCREENS_ENABLED
+        currentScreenDisableShooting = 0
+        Dim dsIdx As Ubyte
+        For dsIdx = 0 To DISABLE_SHOOTING_SCREENS_COUNT
+            If gUB(disableShootingScreens, dsIdx) = currentScreen Then
+                currentScreenDisableShooting = 1
+                Exit For
+            End If
+        Next dsIdx
+        #ifdef MESSAGES_ENABLED
+            If currentScreenDisableShooting Then
+                #ifdef SHOOTING_DISABLED_LINE1
+                    printMessage(SHOOTING_DISABLED_LINE1, SHOOTING_DISABLED_LINE2, SHOOTING_DISABLED_PAPER, SHOOTING_DISABLED_INK)
+                #endif
+            End If
+        #endif
+    #endif
+    
     if CheckCollisionSolid(protaX, protaY) Then
         protaX = protaX + 2
     End If

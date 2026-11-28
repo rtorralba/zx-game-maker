@@ -65,3 +65,9 @@ line1 = "DASH"
 line2 = "ACTIVE"
 paper = "black"
 ink = "green"
+
+[shooting_disabled]
+line1 = "WEAPON"
+line2 = "DISABLED"
+ink = "red"
+paper = "black"

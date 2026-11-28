@@ -790,6 +790,7 @@ enemyIdCounter = 0
 texts = defaultdict(dict)
 
 freezeOnSightEnabled = 0
+disableShootingScreens = []
 
 for layer in data['layers']:
     if layer['type'] == 'objectgroup':
@@ -897,6 +898,9 @@ for layer in data['layers']:
             elif object['type'] == 'ZXSGMPointer':
                 # Pointers are processed in a second pass
                 pass
+            elif object['type'] == 'disableShooting':
+                if screenId not in disableShootingScreens:
+                    disableShootingScreens.append(screenId)
             else:
                 exitWithErrorMessage('Unknown object type ' + object['type'] + '.')
                 print(object)
@@ -922,6 +926,12 @@ if arcadeResetAmmoOnScreenClear == 1:
 
 if arcadeShowBigIntermediateTitle == 1:
     configStr += "#DEFINE ARCADE_SHOW_BIG_INTERMEDIATE_TITLE\n"
+
+if len(disableShootingScreens) > 0 and shooting == 1:
+    disableShootingScreens.sort()
+    configStr += "#DEFINE DISABLE_SHOOTING_SCREENS_ENABLED\n"
+    configStr += "Const DISABLE_SHOOTING_SCREENS_COUNT As Ubyte = " + str(len(disableShootingScreens) - 1) + "\n"
+    configStr += "Dim disableShootingScreens(DISABLE_SHOOTING_SCREENS_COUNT) As Ubyte = {" + ", ".join(str(s) for s in disableShootingScreens) + "}\n"
 
 # Find end of paths
 for layer in data['layers']:

@@ -595,3 +595,32 @@ Esto causaba que:
    - Se recopilan todos los IDs de pantalla con textos registrados en cualquier idioma (`all_text_screen_ids`).
    - Si una pantalla concreta no tiene traducción en el idioma destino seleccionado, recurre limpiamente al texto de `default`/`en` en vez de quedar vacía o desalinear `textLocations`.
    - Soporte nativo para cualquier código ISO añadido en Tiled.
+
+---
+
+## 22. Deshabilitación de Disparo por Pantalla (Puntero `disableShooting`)
+
+### Motivación y Funcionalidad
+Permitir al diseñador de niveles bloquear el disparo del protagonista en pantallas concretas colocando un objeto de tipo punto (`Point`) con clase/tipo `disableShooting` en la capa de objetos de Tiled (`maps.tmx`). Si los mensajes del HUD (`messagesEnabled` / `MESSAGES_ENABLED`) están habilitados, se muestra un aviso al jugador indicando que el arma está deshabilitada.
+
+### Cambios Realizados
+1. **Definición de Clase en Tiled (`src/propertytypes.json` y `assets/map/maps.tiled-project`)**:
+   - Se añadió la clase `disableShooting` (`id: 20`, sin propiedades obligatorias) para que pueda asignarse directamente a un punto en cualquier pantalla desde el editor de Tiled.
+2. **Procesamiento del Mapa (`src/bin/tiled-build.py`)**:
+   - Al recorrer los objetos de las capas `objectgroup`, los objetos con `object['type'] == 'disableShooting'` registran su `screenId` único en la lista `disableShootingScreens`.
+   - Si existe al menos una pantalla con `disableShooting` y `shooting == 1`, se genera en `output/config.bas`:
+     - `#DEFINE DISABLE_SHOOTING_SCREENS_ENABLED`
+     - `Const DISABLE_SHOOTING_SCREENS_COUNT As Ubyte = <N - 1>`
+     - `Dim disableShootingScreens(DISABLE_SHOOTING_SCREENS_COUNT) As Ubyte = { ... }`
+   - Si ningún mapa usa `disableShooting` (o el disparo está desactivado globalmente), no se emite ninguna definición ni código, manteniendo **0 bytes de sobrecoste** en el binario.
+3. **Estado en Tiempo de Ejecución y Cambio de Pantalla (`src/boriel/definitions.bas` y `src/boriel/screensFlow.bas`)**:
+   - Se declaró `Dim currentScreenDisableShooting As Ubyte = 0` bajo `#ifdef SHOOTING_ENABLED` / `#ifdef DISABLE_SHOOTING_SCREENS_ENABLED`.
+   - En `swapScreen()`, tras `redrawScreen()`, se comprueba con acceso directo `gUB(disableShootingScreens, dsIdx)` si `currentScreen` pertenece a las pantallas con disparo deshabilitado y se actualiza `currentScreenDisableShooting`.
+   - Si está deshabilitado y `MESSAGES_ENABLED` está activo, se muestra inmediatamente el mensaje del HUD (`SHOOTING_DISABLED_*`).
+4. **Bloqueo del Disparo (`src/boriel/protaMovement.bas`)**:
+   - En `shoot()` (tanto para `SIDE_VIEW` como para `OVERHEAD_VIEW`), tras validar `noKeyPressedForShoot`, si `currentScreenDisableShooting` vale 1, se muestra el mensaje del HUD (si `MESSAGES_ENABLED` está activo) y se retorna inmediatamente sin crear bala, sin consumir munición ni reproducir efecto de sonido.
+5. **Mensajes del HUD y Traducciones (`src/builder/TranslationsRetriever.py` y `assets/texts/*/messages.toml`)**:
+   - Se añadió la clave `[shooting_disabled]` (constantes `SHOOTING_DISABLED_LINE1`, `SHOOTING_DISABLED_LINE2`, `SHOOTING_DISABLED_INK`, `SHOOTING_DISABLED_PAPER`) con formato de 2 líneas de hasta 8 caracteres por línea (límite de `HudMessage`):
+     - `assets/texts/es/messages.toml`: `"ARMA"` / `"DESHAB."` (rojo sobre negro).
+     - `assets/texts/messages.toml` (inglés): `"WEAPON"` / `"DISABLED"` (rojo sobre negro).
+     - `assets/texts/pt/messages.toml` (portugués): `"ARMA"` / `"INATIVA!"` (rojo sobre negro).

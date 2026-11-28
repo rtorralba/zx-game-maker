@@ -288,6 +288,17 @@ End Function
             If Not noKeyPressedForShoot Then Return
             noKeyPressedForShoot = 0
             
+            #ifdef DISABLE_SHOOTING_SCREENS_ENABLED
+                If currentScreenDisableShooting Then
+                    #ifdef MESSAGES_ENABLED
+                        #ifdef SHOOTING_DISABLED_LINE1
+                            printMessage(SHOOTING_DISABLED_LINE1, SHOOTING_DISABLED_LINE2, SHOOTING_DISABLED_PAPER, SHOOTING_DISABLED_INK)
+                        #endif
+                    #endif
+                    Return
+                End If
+            #endif
+            
             If bulletPositionX <> 0 Then Return
             
             #ifdef AMMO_ENABLED
@@ -331,6 +342,17 @@ End Function
         Sub shoot()
             If Not noKeyPressedForShoot Then Return
             noKeyPressedForShoot = 0
+            
+            #ifdef DISABLE_SHOOTING_SCREENS_ENABLED
+                If currentScreenDisableShooting Then
+                    #ifdef MESSAGES_ENABLED
+                        #ifdef SHOOTING_DISABLED_LINE1
+                            printMessage(SHOOTING_DISABLED_LINE1, SHOOTING_DISABLED_LINE2, SHOOTING_DISABLED_PAPER, SHOOTING_DISABLED_INK)
+                        #endif
+                    #endif
+                    Return
+                End If
+            #endif
             
             #ifdef AMMO_ENABLED
                 If currentAmmo = 0 Then Return

@@ -27,6 +27,7 @@ class TranslationsRetriever:
         hurry_up = HudMessage("HURRY UP", "HURRY UP", "red", "black")
         arcade_goal = HudMessage("REACH", "THE KEY!", "blue", "black")
         dash_active = HudMessage("DASH", "ACTIVE", "green", "black")
+        shooting_disabled = HudMessage("WEAPON", "DISABLED", "red", "black")
 
         if Path(messagesFile).exists():
             with open(messagesFile, mode="rb") as f:
@@ -63,6 +64,10 @@ class TranslationsRetriever:
                                     messages.get("need_items", {}).get("line2", "ITEMS!"),
                                     messages.get("need_items", {}).get("ink", "red"),
                                     messages.get("need_items", {}).get("paper", "black"))
+            shooting_disabled = HudMessage(messages.get("shooting_disabled", {}).get("line1", "WEAPON"),
+                                        messages.get("shooting_disabled", {}).get("line2", "DISABLED"),
+                                        messages.get("shooting_disabled", {}).get("ink", "red"),
+                                        messages.get("shooting_disabled", {}).get("paper", "black"))
             if getArcadeModeEnabled():
                 hurry_up = HudMessage(messages.get("hurry_up", {}).get("line1", "HURRY UP"),
                                         messages.get("hurry_up", {}).get("line2", "HURRY UP"),
@@ -97,6 +102,7 @@ class TranslationsRetriever:
             write_msg("NO_AMMO", no_ammo)
             write_msg("KILL_ALL_ENEMIES", should_kill_all_enemies)
             write_msg("NEED_ITEMS", need_items)
+            write_msg("SHOOTING_DISABLED", shooting_disabled)
             if getArcadeModeEnabled():
                 write_msg("HURRY_UP", hurry_up)
                 write_msg("ARCADE_GOAL", arcade_goal)
