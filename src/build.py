@@ -7,6 +7,7 @@ import time
 import shutil,subprocess
 sys.path.append(str(Path(__file__).resolve().parent / 'src'))
 
+from builder.Boriel2Downloader import ensure_boriel2_compiler
 from builder.Builder import Builder 
 from builder.helper import *
 
@@ -36,17 +37,18 @@ def hudScrToPng():
 def buildingFilesAndConfig(title_scr=None):
     return Builder().execute(title_scr=title_scr)
 
-def compilingGame():
-    if useAlternativeCompiler:
-        runCommand(alternativeCompiler + " --version")
-        runCommand(alternativeCompiler + " -W160 -W170 -W130 -W190 -W150 -W100 -H 128 --heap-address 23755 -S 24120 -O 4 \"" + str(Path("boriel/main.bas")) + "\" --mmap \"" + str(OUTPUT_FOLDER / "map.txt") + "\" -D HIDE_LOAD_MSG -o \"" + str(OUTPUT_FOLDER / "main.bin") + "\"")
-        if getEnabled128K():
-            runCommand(alternativeCompiler + " -W160 -W170 -W130 -W190 -W150 -W100 -H 64 -S 49152 -O 4 \"" + str(Path("boriel/menu128.bas")) + "\" -o \"" + str(OUTPUT_FOLDER / "menu.bin") + "\"")
+def compilingGame(use_boriel2=False):
+    if use_boriel2:
+        compiler = f'"{ensure_boriel2_compiler()}"'
+    elif useAlternativeCompiler:
+        compiler = f'"{alternativeCompiler}"'
     else:
-        runCommand("zxbc --version")
-        runCommand("zxbc -W160 -W170 -W130 -W190 -W150 -W100 -H 128 --heap-address 23755 -S 24120 -O 4 \"" + str(Path("boriel/main.bas")) + "\" --mmap \"" + str(OUTPUT_FOLDER / "map.txt") + "\" -D HIDE_LOAD_MSG -o \"" + str(OUTPUT_FOLDER / "main.bin") + "\"")
-        if getEnabled128K():
-            runCommand("zxbc -W160 -W170 -W130 -W190 -W150 -W100 -H 64 -S 49152 -O 4 \"" + str(Path("boriel/menu128.bas")) + "\" -o \"" + str(OUTPUT_FOLDER / "menu.bin") + "\"")
+        compiler = "zxbc"
+
+    runCommand(compiler + " --version")
+    runCommand(compiler + " -W160 -W170 -W130 -W190 -W150 -W100 -H 128 --heap-address 23755 -S 24120 -O 4 \"" + str(Path("boriel/main.bas")) + "\" --mmap \"" + str(OUTPUT_FOLDER / "map.txt") + "\" -D HIDE_LOAD_MSG -o \"" + str(OUTPUT_FOLDER / "main.bin") + "\"")
+    if getEnabled128K():
+        runCommand(compiler + " -W160 -W170 -W130 -W190 -W150 -W100 -H 64 -S 49152 -O 4 \"" + str(Path("boriel/menu128.bas")) + "\" -o \"" + str(OUTPUT_FOLDER / "menu.bin") + "\"")
 
 def checkMemory():
     runPythonScriptFile(str(BIN_FOLDER / "check-memory.py"))
@@ -208,12 +210,13 @@ def removeTempFiles():
             except Exception:
                 pass
 
-def build(verbose = False, title_scr = None):
+def build(verbose = False, title_scr = None, use_boriel2 = False):
     global totalExecutionTime
     totalExecutionTime = 0
 
     setVerbose(verbose)
     title_scr = title_scr or os.getenv("ZXSGM_TITLE_SCR")
+    use_boriel2 = use_boriel2 or os.getenv("ZXSGM_BORIEL2", "").lower() in ("1", "true", "yes")
 
     language = os.getenv("ZXSGM_I18N_FOLDER", "default")
     if language == "default":
@@ -222,6 +225,8 @@ def build(verbose = False, title_scr = None):
     print(f"Compiling for language: {language}\n")
     if title_scr:
         print(f"Using custom title screen: {title_scr}\n")
+    if use_boriel2:
+        print("Using Boriel ZX Basic 2.0 compiler\n")
 
     executeFunction(removeTempFiles, "Removing temporary files")
     executeFunction(tiledExport, "Exporting game from Tiled")
@@ -229,7 +234,7 @@ def build(verbose = False, title_scr = None):
     executeFunction(hudScrToPng, "Converting HUD screen to PNG")
     executeFunction(tiledBuild, "Building Tiled maps")
     sizes = executeFunction(lambda: buildingFilesAndConfig(title_scr), "Building files and config")
-    executeFunction(compilingGame, "Compiling game")
+    executeFunction(lambda: compilingGame(use_boriel2), "Compiling game")
     if getEnabled128K():
         executeFunction(checkMemory, "Checking memory")
     executeFunction(distBuild, "Building TAP, Z80 and EXE files")
@@ -253,21 +258,24 @@ def build(verbose = False, title_scr = None):
 
     print("Game compiled for " + mode + " successfully at dist/" + getProjectFileName() + ".tap!.\n")
 
-def buildFromStudio(verbose = False, title_scr = None):
+def buildFromStudio(verbose = False, title_scr = None, use_boriel2 = False):
     global totalExecutionTime
     totalExecutionTime = 0
 
     setVerbose(verbose)
     title_scr = title_scr or os.getenv("ZXSGM_TITLE_SCR")
+    use_boriel2 = use_boriel2 or os.getenv("ZXSGM_BORIEL2", "").lower() in ("1", "true", "yes")
 
     print(f"Compiling for language: {os.getenv('ZXSGM_I18N_FOLDER', 'default')}\n")
     if title_scr:
         print(f"Using custom title screen: {title_scr}\n")
+    if use_boriel2:
+        print("Using Boriel ZX Basic 2.0 compiler\n")
 
     executeFunction(hudScrToPng, "Converting HUD screen to PNG")
     executeFunction(tiledBuild, "Building Tiled maps")
     sizes = executeFunction(lambda: buildingFilesAndConfig(title_scr), "Building files and config")
-    executeFunction(compilingGame, "Compiling game")
+    executeFunction(lambda: compilingGame(use_boriel2), "Compiling game")
     if getEnabled128K():
         executeFunction(checkMemory, "Checking memory")
     executeFunction(distBuild, "Building TAP, Z80 and EXE files")
@@ -316,6 +324,7 @@ def printSizes(sizes):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build ZX Game Maker project.")
     parser.add_argument("--title-scr", dest="title_scr", default=None, help="Ruta o nombre de archivo .scr personalizado para usar como pantalla de título (en lugar de title.scr).")
+    parser.add_argument("--boriel2", dest="use_boriel2", action="store_true", help="Compilar usando Boriel ZX Basic 2.0 (lo descarga automáticamente en bin/boriel-2.0 si no existe).")
     parser.add_argument("--lang", dest="lang", default=None, help="Carpeta de idioma (equivalente a ZXSGM_I18N_FOLDER).")
     parser.add_argument("--verbose", "-v", action="store_true", help="Mostrar salida detallada y conservar archivos temporales.")
     parser.add_argument("--studio", action="store_true", help="Ejecutar flujo buildFromStudio.")
@@ -325,6 +334,6 @@ if __name__ == "__main__":
         os.environ["ZXSGM_I18N_FOLDER"] = args.lang
 
     if args.studio:
-        buildFromStudio(verbose=args.verbose, title_scr=args.title_scr)
+        buildFromStudio(verbose=args.verbose, title_scr=args.title_scr, use_boriel2=args.use_boriel2)
     else:
-        build(verbose=args.verbose, title_scr=args.title_scr)
+        build(verbose=args.verbose, title_scr=args.title_scr, use_boriel2=args.use_boriel2)

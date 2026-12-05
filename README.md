@@ -14,6 +14,26 @@ ZX Game Maker usa [Boriel's ZX Basic](https://zxbasic.readthedocs.io/en/latest/)
     <img src="https://boriel-basic.net/static/media/zxbasic-icon.jpeg" alt="Boriel Basic" width="100"/>
 </a>
 
+### Compilación con Boriel ZX Basic 2.0
+
+Es posible compilar usando la nueva versión nativa **Boriel ZX Basic 2.0** pasando el parámetro `--boriel2` (si no existe `src/bin/boriel-2.0`, se descarga automáticamente la versión correspondiente al sistema operativo y arquitectura):
+
+```powershell
+.\venv\Scripts\Activate.ps1; Set-Location src; python build.py --boriel2
+```
+
+#### Comparativa Boriel 1.18.7 vs Boriel 2.0.0
+
+| Métrica | Boriel `1.18.7` | Boriel `2.0.0` | Diferencia |
+|---|---:|---:|---:|
+| **Tiempo `Compiling game`** | ~61.15 s | **0.85 s** | **~72× más rápido** |
+| **`main.bin`** | 24.366 bytes | 24.404 bytes | +38 bytes |
+| **Dirección final (`main.bin`)** | `$BD65` | `$BD8B` | 628 bytes libres hasta `$C000` |
+| **`menu.bin`** | 2.529 bytes | 2.529 bytes | 0 bytes |
+| **Warnings `[W520]`** | 4 warnings | 0 warnings | Limpio |
+
+> **Nota**: En Boriel 2.0 los ~38 bytes adicionales en `main.bin` provienen de sustituir las rutinas genéricas `__ARRAY` / `__ARRAY_PTR` por el acceso especializado `__STATIC_ARRAY2_B1` (más rápido en ejecución Z80).
+
 ## Como empezar
 
 Puedes aprender como usar el ZX Game Maker en la siguiente documentación

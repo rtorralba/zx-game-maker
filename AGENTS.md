@@ -724,3 +724,29 @@ Permite compilar variantes del juego (por ejemplo, una edición específica para
 .\venv\Scripts\Activate.ps1; Set-Location src; python build.py --title-scr title_xbox.scr
 ```
 (También acepta rutas absolutas o relativas, o la variable de entorno `$env:ZXSGM_TITLE_SCR`).
+
+---
+
+## 27. Soporte para Compilación con Boriel ZX Basic 2.0 (`--boriel2` / `use_boriel2`)
+
+### Motivación
+Permite compilar proyectos con la nueva versión **Boriel ZX Basic 2.0.0** de forma opcional mediante parámetro CLI (`--boriel2`), argumento Python (`use_boriel2=True`) o variable de entorno (`ZXSGM_BORIEL2=1`), descargando automáticamente el paquete correspondiente al sistema operativo y arquitectura en `src/bin/boriel-2.0/` si todavía no está disponible localmente.
+
+### Cambios Realizados
+1. **`src/builder/Boriel2Downloader.py`** *(nuevo)*:
+   - Mapea sistema operativo (`Windows`, `Darwin`, `Linux`) y arquitectura (`x86_64`, `arm64`, `armv6`) a las 7 URLs oficiales de Boriel ZX Basic v2.0.0 (`files.boriel-basic.net/v2/`).
+   - `ensure_boriel2_compiler()` comprueba si `src/bin/boriel-2.0` ya contiene el ejecutable `zxbc` (`zxbc.exe` en Windows).
+   - Si no existe, descarga el `.zip` o `.tar.gz` correspondiente, lo extrae en `src/bin/boriel-2.0` (desempaquetando la carpeta raíz única si el archivo la incluye) y asegura permisos de ejecución en Linux/macOS.
+2. **`src/build.py`**:
+   - `compilingGame(use_boriel2=False)` selecciona el ejecutable devuelto por `ensure_boriel2_compiler()` cuando `use_boriel2=True` (unificando la invocación de `main.bas` y `menu128.bas` para los 3 modos de compilador).
+   - `build()` y `buildFromStudio()` aceptan `use_boriel2=False` (con fallback a la variable de entorno `ZXSGM_BORIEL2`).
+   - Añadido flag CLI `--boriel2` en `argparse`.
+3. **`.gitignore`**:
+   - Añadida la entrada `src/bin/boriel-2.0/*` para evitar que el binario descargado ensucie el repositorio Git.
+4. **`README.md`**:
+   - Añadida la subsección *Compilación con Boriel ZX Basic 2.0* con el comando de uso y la tabla comparativa de tiempos y tamaños entre Boriel `1.18.7` y `2.0.0`.
+
+### Uso desde PowerShell
+```powershell
+.\venv\Scripts\Activate.ps1; Set-Location src; python build.py --boriel2
+```

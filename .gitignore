@@ -4,6 +4,7 @@
 *.tap
 *.pdf
 src/bin/zxbasic/*
+src/bin/boriel-2.0/*
 *.tmp.png
 *.tmp.png.scr
 dist
