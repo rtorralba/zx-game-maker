@@ -1,3 +1,4 @@
+#include <retrace.bas>
 #include <keys.bas>
 #include "../output/config.bas"
 
@@ -273,6 +274,10 @@ keyFire = Peek(Uinteger, keyArrayPtr + 8)
 #endif
 
 Do
+    waitretrace
+    Dim n As Ubyte = In 31
+    If (n bAND %11111) < 31 Then kempstonInterfaceAvailable = 1
+
     If MultiKeys(KEY1) Then
         If Not keyLeft Then
             keyLeft = KEYO
@@ -303,10 +308,10 @@ Do
         Exit Do
     #endif
     ElseIf kempstonInterfaceAvailable Then
-        Dim n As Ubyte = In 31
         If n bAND %10000 Then
             Poke COMM_RESULT, 2 ' Kempston
             Exit Do
         End If
     End If
 Loop
+Poke COMM_KEMPSTON_AVAIL, kempstonInterfaceAvailable

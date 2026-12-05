@@ -25,6 +25,7 @@ Sub showMenu()
         Asm
             call 49152
         End Asm
+        kempstonInterfaceAvailable = Peek(65522)
         menuChoice = Peek(65525)
         SetBank(0)
         
@@ -51,6 +52,9 @@ Sub showMenu()
     #endif
     
     Do
+        waitretrace
+        Dim n As Ubyte = In(31)
+        If (n bAND %11111) < 31 Then kempstonInterfaceAvailable = 1
         kempston = 0
         If MultiKeys(KEY1) Then
             If Not gUI(keyArray, LEFT) Then
@@ -75,9 +79,7 @@ Sub showMenu()
             elseif MultiKeys(KEY4) Then
                 redefineKeys()
             #endif
-        elseif kempstonInterfaceAvailable Then
-            Dim n As Ubyte = In(31)
-            
+        ElseIf kempstonInterfaceAvailable Then
             If n bAND %10000 Then
                 kempston = 1
                 playGame()

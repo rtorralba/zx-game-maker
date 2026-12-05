@@ -672,3 +672,27 @@ Mientras que `src/builder/helper.py` (`getUseBreakableTile()`) ya convertía `Tr
 - Alinea el comportamiento de `tiled-build.py` con `getUseBreakableTile()` en `src/builder/helper.py`.
 - Garantiza que en proyectos antiguos con `useBreakableTile = true` se genere correctamente `output/brokenTiles.bin` y `#DEFINE USE_BREAKABLE_TILE_ALL` en `output/config.bas`, evitando fallos en `BinaryFilesToTapMerger.py`, `SizesGetter.py` y `ConfigWriter.py`.
 - Sin impacto sobre proyectos actuales que ya usan el enum string (`"disabled"`, `"all"`, `"individual"`).
+
+---
+
+## 25. Detección Dinámica de Kempston en Menú para Compatibilidad con Snapshots `.z80`
+
+### Motivación
+En `src/boriel/main.bas`, la detección de interfaz Kempston (`In 31`) se ejecutaba una única vez al inicio antes de llamar a `showMenu()`.
+Al generar el snapshot `.z80` con `tap2sna.py --sim-load-config machine=128`, el simulador de SkoolKit carga el juego hasta el bucle del menú **sin interfaz Kempston conectada** (puerto 31 devuelve `255`), dejando `kempstonInterfaceAvailable = 0` congelado permanentemente en la imagen de memoria del `.z80`.
+Al abrir ese `.z80` en un emulador que sí dispone de Kempston (Spectral, Fuse, RetroArch, etc.), la ejecución se reanuda ya dentro del menú y nunca vuelve a pasar por `main.bas`, haciendo que el botón de disparo Kempston sea ignorado tanto para iniciar la partida en el menú como para saltar la pantalla de intro en `skipScreenPressed()`.
+
+### Cambios Realizados
+1. **`src/boriel/main.bas`**:
+   - Se eliminó el bloque de detección única de Kempston previo a `showMenu()`, liberando bytes en el Banco 0 al quedar totalmente cubierto por el bucle del menú.
+2. **`src/boriel/menu128.bas` (bucle principal del menú en 128K)**:
+   - Se incluyó `<retrace.bas>` y se añadió `waitretrace` al inicio de cada iteración del bucle del menú para leer el puerto 31 durante el retrazo vertical (evitando falsos positivos por *floating bus* en hardware real sin Kempston).
+   - Se lee `Dim n As Ubyte = In 31` justo tras `waitretrace` y se actualiza `kempstonInterfaceAvailable = 1` si `(n bAND %11111) < 31` antes de evaluar las teclas `1..4` (asegurando la detección incluso si se pulsa una tecla en el primer frame), y si está disponible y `n bAND %10000` está activo, inicia el juego en modo Kempston (`COMM_RESULT = 2`).
+   - Al salir del bucle del menú, se escribe `Poke COMM_KEMPSTON_AVAIL, kempstonInterfaceAvailable` (dirección `65522` en Banco 7) para propagar el estado actualizado a `main.bin`.
+3. **`src/boriel/screensFlow.bas`**:
+   - En `showMenu()` de 128K: al regresar de `call 49152` y antes de `SetBank(0)`, se lee `kempstonInterfaceAvailable = Peek(65522)` para actualizar la variable global en Banco 0 (permitiendo que `skipScreenPressed()` reconozca el disparo Kempston en la pantalla de intro y pantallas posteriores).
+   - En `showMenu()` de 48K: se añadió `waitretrace` al bucle del menú y la misma re-detección dinámica `(n bAND %11111) < 31` antes de evaluar las teclas, activando `kempstonInterfaceAvailable = 1` y permitiendo iniciar con disparo Kempston.
+
+### Efectos Secundarios Prevenidos e Interacción con el Sistema
+- Soluciona el problema en snapshots `.z80` (y ejecutables generados con Spectral) sin afectar al comportamiento normal de `.tap`.
+- El uso de `waitretrace` antes de leer el puerto 31 protege a los ZX Spectrum reales sin interfaz Kempston contra lecturas erróneas del *floating bus* durante el área activa de pantalla.
