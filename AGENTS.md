@@ -696,3 +696,31 @@ Al abrir ese `.z80` en un emulador que sí dispone de Kempston (Spectral, Fuse, 
 ### Efectos Secundarios Prevenidos e Interacción con el Sistema
 - Soluciona el problema en snapshots `.z80` (y ejecutables generados con Spectral) sin afectar al comportamiento normal de `.tap`.
 - El uso de `waitretrace` antes de leer el puerto 31 protege a los ZX Spectrum reales sin interfaz Kempston contra lecturas erróneas del *floating bus* durante el área activa de pantalla.
+
+---
+
+## 26. Pantalla de Título Personalizada por Parámetro (`--title-scr` / `title_scr`)
+
+### Motivación
+Permite compilar variantes del juego (por ejemplo, una edición específica para Xbox/UWP, consola o idioma/evento) sustituyendo únicamente la pantalla de título (`title.scr`) sin modificar ni sobreescribir el archivo original `assets/screens/title.scr`.
+
+### Cambios Realizados
+1. **`src/builder/ScreensCompressor.py`**:
+   - `ScreensCompressor.execute(is128k, title_scr=None)` pasa `custom_file=title_scr` a `__compressScreen("title", custom_file=title_scr)`.
+   - Se añadió `__resolveCustomScreen(custom_file)` para resolver el archivo `.scr` en el siguiente orden de prioridad:
+     1. Ruta directa (absoluta o relativa al directorio de ejecución).
+     2. Dentro de `assets/screens/<idioma>/<archivo>` si `ZXSGM_I18N_FOLDER` está definido.
+     3. Dentro de `assets/screens/<archivo>`.
+     - Si no se encuentra en ninguna ubicación, lanza `FileNotFoundError` explícito.
+   - El archivo comprimido resultante se guarda siempre como `output/title.scr.zx0`, manteniendo compatibilidad total con el resto del pipeline (`tapsBuild`, `BinaryFilesToTapMerger`, `SizesGetter`, `ConfigWriter` y Boriel).
+2. **`src/builder/Builder.py`**:
+   - `Builder.execute(title_scr=None)` propaga `title_scr` a `ScreensCompressor().execute(is128K, title_scr=title_scr)`.
+3. **`src/build.py`**:
+   - `buildingFilesAndConfig(title_scr=None)`, `build(verbose=False, title_scr=None)` y `buildFromStudio(verbose=False, title_scr=None)` aceptan `title_scr` (con fallback a la variable de entorno `ZXSGM_TITLE_SCR`).
+   - Se añadió bloque CLI `if __name__ == "__main__":` con `argparse` soportando `--title-scr`, `--lang`, `--verbose` (`-v`) y `--studio`.
+
+### Uso desde PowerShell
+```powershell
+.\venv\Scripts\Activate.ps1; Set-Location src; python build.py --title-scr title_xbox.scr
+```
+(También acepta rutas absolutas o relativas, o la variable de entorno `$env:ZXSGM_TITLE_SCR`).

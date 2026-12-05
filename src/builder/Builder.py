@@ -10,12 +10,12 @@ from builder.TranslationsRetriever import TranslationsRetriever
 from builder.helper import *
 
 class Builder:
-    def execute(self):
+    def execute(self, title_scr=None):
         is128K = getEnabled128K()
         useBreakableTile = getUseBreakableTile()
         messagesEnabled = getMessagesEnabled()
 
-        ScreensCompressor().execute(is128K)
+        ScreensCompressor().execute(is128K, title_scr=title_scr)
         TilesGenerator().execute()
         MusicSetup().splitSongs()
         ConvertZXPToGuSprites.convert()

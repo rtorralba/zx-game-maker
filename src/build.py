@@ -1,4 +1,5 @@
 from configuration.folders import BIN_FOLDER
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -32,8 +33,8 @@ def hudScrToPng():
     from builder.helper import scrToPng
     scrToPng(str(ASSETS_FOLDER / "screens/hud.scr"), str(ASSETS_FOLDER / "screens/hud.png"))
 
-def buildingFilesAndConfig():
-    return Builder().execute()
+def buildingFilesAndConfig(title_scr=None):
+    return Builder().execute(title_scr=title_scr)
 
 def compilingGame():
     if useAlternativeCompiler:
@@ -207,24 +208,27 @@ def removeTempFiles():
             except Exception:
                 pass
 
-def build(verbose = False):
+def build(verbose = False, title_scr = None):
     global totalExecutionTime
     totalExecutionTime = 0
 
     setVerbose(verbose)
+    title_scr = title_scr or os.getenv("ZXSGM_TITLE_SCR")
 
     language = os.getenv("ZXSGM_I18N_FOLDER", "default")
     if language == "default":
         language = "EN"
 
     print(f"Compiling for language: {language}\n")
+    if title_scr:
+        print(f"Using custom title screen: {title_scr}\n")
 
     executeFunction(removeTempFiles, "Removing temporary files")
     executeFunction(tiledExport, "Exporting game from Tiled")
     executeFunction(hudTiledExport, "Exporting HUD from Tiled")
     executeFunction(hudScrToPng, "Converting HUD screen to PNG")
     executeFunction(tiledBuild, "Building Tiled maps")
-    sizes = executeFunction(buildingFilesAndConfig, "Building files and config")
+    sizes = executeFunction(lambda: buildingFilesAndConfig(title_scr), "Building files and config")
     executeFunction(compilingGame, "Compiling game")
     if getEnabled128K():
         executeFunction(checkMemory, "Checking memory")
@@ -249,17 +253,20 @@ def build(verbose = False):
 
     print("Game compiled for " + mode + " successfully at dist/" + getProjectFileName() + ".tap!.\n")
 
-def buildFromStudio(verbose = False):
+def buildFromStudio(verbose = False, title_scr = None):
     global totalExecutionTime
     totalExecutionTime = 0
 
     setVerbose(verbose)
+    title_scr = title_scr or os.getenv("ZXSGM_TITLE_SCR")
 
     print(f"Compiling for language: {os.getenv('ZXSGM_I18N_FOLDER', 'default')}\n")
+    if title_scr:
+        print(f"Using custom title screen: {title_scr}\n")
 
     executeFunction(hudScrToPng, "Converting HUD screen to PNG")
     executeFunction(tiledBuild, "Building Tiled maps")
-    sizes = executeFunction(buildingFilesAndConfig, "Building files and config")
+    sizes = executeFunction(lambda: buildingFilesAndConfig(title_scr), "Building files and config")
     executeFunction(compilingGame, "Compiling game")
     if getEnabled128K():
         executeFunction(checkMemory, "Checking memory")
@@ -305,3 +312,19 @@ def executeFunction(function, message):
 
 def printSizes(sizes):
     print("Sizes:")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Build ZX Game Maker project.")
+    parser.add_argument("--title-scr", dest="title_scr", default=None, help="Ruta o nombre de archivo .scr personalizado para usar como pantalla de título (en lugar de title.scr).")
+    parser.add_argument("--lang", dest="lang", default=None, help="Carpeta de idioma (equivalente a ZXSGM_I18N_FOLDER).")
+    parser.add_argument("--verbose", "-v", action="store_true", help="Mostrar salida detallada y conservar archivos temporales.")
+    parser.add_argument("--studio", action="store_true", help="Ejecutar flujo buildFromStudio.")
+    args = parser.parse_args()
+
+    if args.lang:
+        os.environ["ZXSGM_I18N_FOLDER"] = args.lang
+
+    if args.studio:
+        buildFromStudio(verbose=args.verbose, title_scr=args.title_scr)
+    else:
+        build(verbose=args.verbose, title_scr=args.title_scr)
