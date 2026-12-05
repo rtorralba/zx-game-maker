@@ -308,7 +308,11 @@ if 'properties' in data:
         elif property['name'] == 'itemsCountdown':
             itemsCountdown = 1 if property['value'] else 0
         elif property['name'] == 'useBreakableTile':
-            useBreakableTile = property['value']
+            val = property['value']
+            if isinstance(val, bool):
+                useBreakableTile = 'all' if val else 'disabled'
+            else:
+                useBreakableTile = val
         elif property['name'] == 'maxAnimatedTilesPerScreen':
             maxAnimatedTilesPerScreen = property['value']
         elif property['name'] == 'newBeeperPlayer':

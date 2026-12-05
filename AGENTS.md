@@ -655,3 +655,20 @@ Al analizar `src/output/map.txt` y los módulos Boriel ZX Basic (`src/boriel/*.b
    - Se sustituyó `#define pauseUntilPressKey() while INKEY$<>"":wend : while INKEY$="":wend` por `#define pauseUntilPressKey() while GetKeyScanCode() <> 0 : wend : while GetKeyScanCode() = 0 : wend`, evitando asignaciones en el *heap* de strings.
 5. **Unificación de `keyboardListen()` en `src/boriel/protaMovement.bas`**:
    - Se lee el estado de los 5 controles (`kLeft`, `kRight`, `kUp`, `kDown`, `kFire`) una sola vez según `kempston` (mediante máscaras de bits `n bAND ...` o `MultiKeys(...)`), ejecutando una única copia de las acciones, reseteo de flags (`noKeyPressedForSword`, `noKeyPressedForShoot`, `noKeyPressedForJump`), lógica `IDLE_ENABLED` y `resetToFirstFrameOnStop()`.
+
+---
+
+## 24. Retrocompatibilidad de `useBreakableTile` Booleano en `tiled-build.py`
+
+### Motivación
+En proyectos creados con versiones anteriores del motor, la propiedad global `useBreakableTile` en `maps.tmx` / `maps.json` puede estar guardada como booleano (`"type": "bool", "value": true/false`) en lugar del enum actual (`"disabled"`, `"all"`, `"individual"`).
+Mientras que `src/builder/helper.py` (`getUseBreakableTile()`) ya convertía `True` a `"all"`, `src/bin/tiled-build.py` asignaba el valor directamente sin normalizarlo. Al comparar después `if useBreakableTile == 'all':` y `elif useBreakableTile == 'individual':`, el booleano `True` no coincidía con ninguna rama, omitiendo `#DEFINE USE_BREAKABLE_TILE_ALL` y la generación de `output/brokenTiles.bin`, lo que provocaba un `FileNotFoundError` en `BinaryFilesToTapMerger.py` y `SizesGetter.py`.
+
+### Cambios Realizados
+- **`src/bin/tiled-build.py` (líneas 310–315)**:
+  - Al leer la propiedad `useBreakableTile`, se comprueba `isinstance(val, bool)` y se normaliza a `'all'` si es `True` o `'disabled'` si es `False`, manteniendo sin cambios los valores de tipo `str` (`"disabled"`, `"all"`, `"individual"`).
+
+### Efectos Secundarios Prevenidos e Interacción con el Sistema
+- Alinea el comportamiento de `tiled-build.py` con `getUseBreakableTile()` en `src/builder/helper.py`.
+- Garantiza que en proyectos antiguos con `useBreakableTile = true` se genere correctamente `output/brokenTiles.bin` y `#DEFINE USE_BREAKABLE_TILE_ALL` en `output/config.bas`, evitando fallos en `BinaryFilesToTapMerger.py`, `SizesGetter.py` y `ConfigWriter.py`.
+- Sin impacto sobre proyectos actuales que ya usan el enum string (`"disabled"`, `"all"`, `"individual"`).
