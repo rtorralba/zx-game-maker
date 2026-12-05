@@ -302,7 +302,14 @@ End Function
             If bulletPositionX <> 0 Then Return
             
             #ifdef AMMO_ENABLED
-                If currentAmmo = 0 Then Return
+                If currentAmmo = 0 Then
+                    #ifdef MESSAGES_ENABLED
+                        #ifdef NO_AMMO_LINE1
+                            printMessage(NO_AMMO_LINE1, NO_AMMO_LINE2, NO_AMMO_PAPER, NO_AMMO_INK)
+                        #endif
+                    #endif
+                    Return
+                End If
                 currentAmmo = currentAmmo - 1
                 shouldPrintHud = 1
             #endif
@@ -355,7 +362,14 @@ End Function
             #endif
             
             #ifdef AMMO_ENABLED
-                If currentAmmo = 0 Then Return
+                If currentAmmo = 0 Then
+                    #ifdef MESSAGES_ENABLED
+                        #ifdef NO_AMMO_LINE1
+                            printMessage(NO_AMMO_LINE1, NO_AMMO_LINE2, NO_AMMO_PAPER, NO_AMMO_INK)
+                        #endif
+                    #endif
+                    Return
+                End If
                 currentAmmo = currentAmmo - 1
                 shouldPrintHud = 1
             #endif
