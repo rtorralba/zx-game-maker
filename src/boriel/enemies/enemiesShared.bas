@@ -43,14 +43,14 @@
     End Function
     
     #ifdef KILL_JUMPING_ON_TOP
-        Function checkHitOnTop(enemyId As Ubyte, protaX1 As Ubyte, protaY1 As Ubyte, enemyX0 As Ubyte, enemyY0 As Ubyte, enemyX1 As Ubyte, enemyY1 As Ubyte, enemyPtr As Uinteger) As Ubyte
+        Function checkHitOnTop(enemyId As Ubyte, protaX1 As Ubyte, protaY1 As Ubyte, enemyX0 As Ubyte, enemyY0 As Ubyte, enemyX1 As Ubyte, enemyPtr As Uinteger) As Ubyte
             If isJumping() Then Return 0
             If landed Then Return 0
             
             If enemyY0 > protaY1 + 2 Then Return 0
             If enemyY0 < protaY1 Then Return 0
             
-            If checkAABB(protaX, protaY, protaX1, protaY1, enemyX0, enemyY0, enemyX1, enemyY1) Then
+            If protaX1 >= enemyX0 And protaX <= enemyX1 Then
                 damageEnemy(enemyId, enemyPtr)
                 landed = 1
                 stopJump()
@@ -125,7 +125,7 @@ Function checkProtaAndBulletCollision(enemyId As Ubyte, enemyPtr As Uinteger) As
     
     #ifdef SIDE_VIEW
         #ifdef KILL_JUMPING_ON_TOP
-            If checkHitOnTop(enemyId, protaX1, protaY1, enemyX0, enemyY0, enemyX1, enemyY1, enemyPtr) Then Return 1
+            If checkHitOnTop(enemyId, protaX1, protaY1, enemyX0, enemyY0, enemyX1, enemyPtr) Then Return 1
         #endif
     #endif
 

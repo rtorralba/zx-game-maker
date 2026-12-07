@@ -750,3 +750,20 @@ Permite compilar proyectos con la nueva versión **Boriel ZX Basic 2.0.0** de fo
 ```powershell
 .\venv\Scripts\Activate.ps1; Set-Location src; python build.py --boriel2
 ```
+
+---
+
+## 28. Corrección de Ventana Vertical en `checkHitOnTop` (`KILL_JUMPING_ON_TOP`)
+
+### Motivación
+Al refactorizar la lógica de pisar enemigos desde arriba (`KILL_JUMPING_ON_TOP`) en `checkHitOnTop()` (`src/boriel/enemies/enemiesShared.bas`), la comprobación de solapamiento horizontal original se sustituyó por `checkAABB(protaX, protaY, protaX1, protaY1, enemyX0, enemyY0, enemyX1, enemyY1)`.
+Como `checkHitOnTop` ya filtraba `enemyY0 >= protaY1` y `enemyY0 <= protaY1 + 2`, añadir `checkAABB` (que además exige `protaY1 >= enemyY0`) anulaba las posiciones `enemyY0 = protaY1 + 1` y `enemyY0 = protaY1 + 2`, reduciendo la ventana vertical de impacto de 3 pasos (12 píxeles, incluyendo el contacto exacto pies-cabeza `protaY + 4 = enemyY0`) a un único paso exacto (`protaY1 = enemyY0`).
+
+### Cambios Realizados
+- **`src/boriel/enemies/enemiesShared.bas` (`checkHitOnTop` y llamada en `checkProtaAndBulletCollision`)**:
+  - Se sustituyó `checkAABB(...)` por la comprobación horizontal directa `If protaX1 >= enemyX0 And protaX <= enemyX1 Then`.
+  - Se eliminó el parámetro `enemyY1` ya innecesario en `checkHitOnTop`, reduciendo el paso de parámetros por pila en Z80.
+
+### Efectos Secundarios Prevenidos e Interacción con el Sistema
+- Restaura la ventana vertical completa de 3 pasos (`protaY1` a `protaY1 + 2`) al saltar sobre enemigos, devolviendo la precisión y jugabilidad originales del motor.
+- Reduce ligeramente el tamaño y coste de CPU por frame en `checkHitOnTop` al evitar comprobaciones Y redundantes.
