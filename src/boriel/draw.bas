@@ -69,16 +69,18 @@ Sub drawTile(tile As Ubyte, x As Ubyte, y As Ubyte)
 
     If tile > 73 Then
         If tile < 187 Then
-            basePtr = arrayBasePtr(animatedTiles)
-            For i = 0 To ANIMATED_TILES_COUNT
-                If tile = Peek(basePtr + i) Then
-                    animatedTilesInScreen(currentAnimatedTileKey, 0) = tile
-                    animatedTilesInScreen(currentAnimatedTileKey, 1) = x
-                    animatedTilesInScreen(currentAnimatedTileKey, 2) = y
-                    currentAnimatedTileKey = currentAnimatedTileKey + 1
-                    Exit For
-                End If
-            Next i
+            If currentAnimatedTileKey <= MAX_ANIMATED_TILES_PER_SCREEN Then
+                basePtr = arrayBasePtr(animatedTiles)
+                For i = 0 To ANIMATED_TILES_COUNT
+                    If tile = Peek(basePtr + i) Then
+                        animatedTilesInScreen(currentAnimatedTileKey, 0) = tile
+                        animatedTilesInScreen(currentAnimatedTileKey, 1) = x
+                        animatedTilesInScreen(currentAnimatedTileKey, 2) = y
+                        currentAnimatedTileKey = currentAnimatedTileKey + 1
+                        Exit For
+                    End If
+                Next i
+            End If
         End If
     End If
     
